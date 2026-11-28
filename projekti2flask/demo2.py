@@ -4,6 +4,7 @@ import mysql.connector
 from geopy.distance import geodesic
 from flask import Flask, request, render_template, url_for, redirect
 import sys
+from html import escape
 
 ###############################
 # Laita oma user ja salasana  #
@@ -22,7 +23,7 @@ KOTIKENTTA = "EFHK"        # Helsinki-Vantaa
 KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
 TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
-
+CO2_KERROIN = 0.25         # kg CO2 per lennetty km
 
 def avaa_yhteys():
     """Avaa yhteyden tietokantaan ja palauttaa yhteysolion."""
@@ -90,6 +91,35 @@ def etaisyys_km(yhteys, maa1, maa2):
     tulos2 = (hae_kentta_tiedot(yhteys, maa2)["latitude_deg"], hae_kentta_tiedot(yhteys, maa2)["longitude_deg"])
     return (geodesic(tulos1, tulos2).km)
 
+##############################################
+#         Tulokset (Top 5, tietokanta)       #
+##############################################
+def tallenna_tulos(yhteys, nimi, co2, raha):
+    """Tallentaa voittajan nimen ja tuloksen tauluun tulokset."""
+    kursori = yhteys.cursor()
+    kursori.execute(
+        "INSERT INTO tulokset (nimi, co2, raha) VALUES (%s, %s, %s)",
+        (nimi, co2, raha))
+    kursori.close()
+
+
+def hae_top5(yhteys):
+    """Hakee 5 parasta tulosta: vähiten päästöjä ensin, tasatilanteessa eniten rahaa."""
+    kursori = yhteys.cursor(dictionary=True)
+    kursori.execute(
+        "SELECT nimi, co2, raha FROM tulokset ORDER BY co2 ASC, raha DESC LIMIT 5")
+    rivit = kursori.fetchall()
+    kursori.close()
+    return rivit
+
+
+def top5_html():
+    """Top 5 -lista HTML-muodossa voittosivulle."""
+    teksti = "<h2>Top 5 (vähiten päästöjä)</h2><ol>"
+    for rivi in hae_top5(yhteys):
+        teksti += f"<li>{escape(rivi['nimi'])} – {rivi['co2']} kg CO₂, {rivi['raha']} €</li>"
+    return teksti + "</ol>"
+
 ########################################
 #       pelin aloitus ohjeet yms       #
 ########################################
@@ -113,12 +143,13 @@ def pelinaloitus():
 ##############
 
 
-def nayta_tilanne2(nimi, sijainti, raha, polttoaine):
+def nayta_tilanne2(nimi, sijainti, raha, polttoaine, co2):
     teksti = "<link rel='stylesheet' href='/static/peli.css'><p>--- PELAAJAN TILANNE ---</p>"
     teksti += f"<p>Pelaaja: {nimi}</p>"
     teksti += f"<p>Sijainti: {sijainti}</p>"
     teksti += f"<p>Raha: {raha}€</p>"
     teksti += f"<p>Polttoaine: {polttoaine}</p>"
+    teksti += f"<p>CO₂: {co2} kg</p>"
     teksti += f"<form method='POST' action='/peli'><input name='text' style='display: none'><input type='submit' style='display: none'> <a href='/uudelleen'>Aloita uudelleen</a>"
     return teksti
 
@@ -142,7 +173,7 @@ def my_form():
 
 @app.route('/', methods=['POST'])
 def my_form_post():
-    global yhteys, nykyinen_sijainti, tunnukset, pelaajan_nimi, raha, kaydyt_kentat, polttoaine
+    global yhteys, nykyinen_sijainti, tunnukset, pelaajan_nimi, raha, kaydyt_kentat, polttoaine, co2
     yhteys = avaa_yhteys()
     pelinaloitus()
     pelaajan_nimi = request.form['text'].upper()
@@ -150,6 +181,7 @@ def my_form_post():
     nykyinen_sijainti = KOTIKENTTA
     raha = 0
     polttoaine = ALKU_POLTTOAINE
+    co2 = 0
     kaydyt_kentat = set()
     tunnukset = lentokentat_random_10(yhteys)
     tunnukset = [KOTIKENTTA] + tunnukset[:9]
@@ -163,14 +195,14 @@ def my_form_post():
         pass
 
     tilanne = ""
-    tilanne += nayta_tilanne2(pelaajan_nimi, nykyinen_sijainti, raha, polttoaine)
+    tilanne += nayta_tilanne2(pelaajan_nimi, nykyinen_sijainti, raha, polttoaine, co2)
     tilanne += tulosta_kentat2(yhteys, nykyinen_sijainti, tunnukset)
     return tilanne
 
 
 @app.route('/peli', methods=['POST'])
 def peli():
-    global yhteys, nykyinen_sijainti, tunnukset, pelaajan_nimi, raha, kaydyt_kentat, polttoaine
+    global yhteys, nykyinen_sijainti, tunnukset, pelaajan_nimi, raha, kaydyt_kentat, polttoaine, co2
     try:
         pelaajan_nimi
     except NameError:
@@ -179,7 +211,9 @@ def peli():
     valinta = request.form['v'].upper()
     if valinta.isdigit() and 1 <= int(valinta) <= len(tunnukset):
         valinta = int(valinta)-1
-        polttoaine -= round(etaisyys_km(yhteys, nykyinen_sijainti, tunnukset[valinta]))
+        matka = round(etaisyys_km(yhteys, nykyinen_sijainti, tunnukset[valinta]))
+        polttoaine -= matka
+        co2 += round(matka * CO2_KERROIN)
         if (polttoaine < 0):
             return redirect(url_for("havio"))
         nykyinen_sijainti = tunnukset[valinta]
@@ -187,11 +221,12 @@ def peli():
             if (raha < TAVOITE_RAHA):
                 return redirect(url_for("havio"))
             else:
+                tallenna_tulos(yhteys, pelaajan_nimi, co2, raha)
                 return redirect(url_for("voitto"))
         raha = anna_rahaa_uudesta_kentasta(nykyinen_sijainti, kaydyt_kentat, raha)
 
     tilanne = ""
-    tilanne += nayta_tilanne2(pelaajan_nimi, nykyinen_sijainti, raha, polttoaine)
+    tilanne += nayta_tilanne2(pelaajan_nimi, nykyinen_sijainti, raha, polttoaine, co2)
     tilanne += tulosta_kentat2(yhteys, nykyinen_sijainti, tunnukset)
     return tilanne
 
@@ -202,7 +237,7 @@ def uudelleen():
 ############# yhdistää loppu css peliin
 @app.route('/havio', methods=['GET', 'POST'])
 def havio():
-    global raha
+    global raha, co2
     return (
         "<!DOCTYPE html><html lang='fi'><head><meta charset='UTF-8'>"
         "<link rel='stylesheet' href='/static/loppu.css'>"
@@ -210,6 +245,7 @@ def havio():
         "<div class='loppu-laatikko'>"
         "<h1 class='loppu-otsikko'>Hävisit pelin</h1>"
         f"<p class='loppu-raha'>Raha: {raha}€</p>"
+        f"<p class='loppu-raha'>CO₂: {co2} kg</p>"
         "<a class='uudelleen-nappi' href='/uudelleen'>Pelaa uudelleen</a>"
         "</div></body></html>"
     )
@@ -217,7 +253,7 @@ def havio():
 
 @app.route('/voitto', methods=['GET', 'POST'])
 def voitto():
-    global raha
+    global raha, co2
     return (
         "<!DOCTYPE html><html lang='fi'><head><meta charset='UTF-8'>"
         "<link rel='stylesheet' href='/static/loppu.css'>"
@@ -225,6 +261,8 @@ def voitto():
         "<div class='loppu-laatikko'>"
         "<h1 class='loppu-otsikko'>Voitit pelin</h1>"
         f"<p class='loppu-raha'>Raha: {raha}€</p>"
+        f"<p class='loppu-raha'>CO₂: {co2} kg</p>"
+        + top5_html() +
         "<a class='uudelleen-nappi' href='/uudelleen'>Pelaa uudelleen</a>"
         "</div></body></html>"
     )
