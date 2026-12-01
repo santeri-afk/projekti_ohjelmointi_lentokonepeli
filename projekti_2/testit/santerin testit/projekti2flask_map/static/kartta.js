@@ -1,0 +1,138 @@
+
+"use strict";
+console.log("UUSI KARTTA.JS LADATTU!");
+const kartta = L.map("kartta").setView([54, 15], 4);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+}).addTo(kartta);
+
+
+async function haeKentat() {
+    try {
+        const response = await fetch("/api/kentat");
+
+        if (!response.ok) {
+            throw new Error("Lentokenttien hakeminen epäonnistui");
+        }
+
+        const data = await response.json();
+        const kentat = data.kentat;
+        
+        document.getElementById("pelaaja").textContent = "Pelaaja: " + data.pelaaja;
+
+        kentat.forEach(kentta => {
+
+            const marker = L.marker([
+                kentta.latitude_deg,
+                kentta.longitude_deg
+            ]).addTo(kartta);
+
+            marker.on("click", function() {
+                naytaKentta(kentta);
+            });
+
+        });
+
+    } catch (error) {
+        console.error("Virhe:", error);
+    }
+}
+
+
+// Näytetään valitun lentokentän tiedot
+function naytaKentta(kentta) {
+
+    const tiedot = document.getElementById("kentta-tiedot");
+    const nappi = document.getElementById("lennä-nappi");
+
+    tiedot.innerHTML = `
+        <h3>${kentta.name}</h3>
+        <p>ICAO: ${kentta.ident}</p>
+        <p>Kaupunki: ${kentta.municipality}</p>
+        <p>Maa: ${kentta.iso_country}</p>
+    `;
+
+    nappi.disabled = false;
+
+    nappi.onclick = async function() {
+
+        nappi.disabled = true;
+        nappi.textContent = "Lennetään...";
+
+        try {
+
+            const response = await fetch("/api/lento", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    kohde: kentta.ident
+                })
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Lentopyyntö epäonnistui");
+            }
+
+            const tulos = await response.json();
+
+            // Jos pelaaja häviää
+            if (tulos.tila === "havio") {
+                window.location.href = "/havio";
+                return;
+            }
+
+            // Jos pelaaja voittaa
+            if (tulos.tila === "voitto") {
+                window.location.href = "/voitto";
+                return;
+            }
+
+            // Jos lento onnistuu
+            if (tulos.tila === "onnistui") {
+
+                document.getElementById("sijainti").textContent =
+                    "Sijainti: " + tulos.sijainti;
+
+                document.getElementById("raha").textContent =
+                    "Raha: " + tulos.raha + " €";
+
+                document.getElementById("polttoaine").textContent =
+                    "Polttoaine: " + tulos.polttoaine + " km";
+
+                document.getElementById("co2").textContent =
+                    "CO₂: " + tulos.co2 + " kg";
+
+                tiedot.innerHTML = `
+                    <h3>Lento onnistui!</h3>
+                    <p>Saavuit kentälle ${tulos.sijainti}</p>
+                    <p>Sait rahaa ja polttoainetta kului.</p>
+                `;
+
+            }
+
+        } catch (error) {
+
+            console.error("Lentovirhe:", error);
+            alert("Lentäminen epäonnistui. Tarkista palvelimen toiminta.");
+
+        } finally {
+
+            nappi.disabled = false;
+            nappi.textContent = "Lennä tänne";
+
+        }
+
+    };
+
+}
+
+
+
+haeKentat();

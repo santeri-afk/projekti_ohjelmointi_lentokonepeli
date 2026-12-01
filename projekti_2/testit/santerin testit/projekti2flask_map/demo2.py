@@ -4,7 +4,7 @@ import mysql.connector
 from geopy.distance import geodesic
 from flask import Flask, request, render_template, url_for, redirect, jsonify
 import sys
-
+from html import escape
 
 ###############################
 # Laita oma user ja salasana  #
@@ -12,7 +12,7 @@ import sys
 YHTEYS_TIEDOT = {
     "host": "127.0.0.1",
     "port": 3306,
-    "database": "flight_game",
+    "database": "projekti",
     "user": "root",
     "password": "123#edcvBnmko=9",
     "autocommit": True,
@@ -23,7 +23,7 @@ KOTIKENTTA = "EFHK"        # Helsinki-Vantaa
 KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
 TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
-
+CO2_KERROIN = 0.25         # kg CO2 per lennetty km
 
 def avaa_yhteys():
     """Avaa yhteyden tietokantaan ja palauttaa yhteysolion."""
@@ -79,9 +79,25 @@ def lentokentat_random_10(yhteys):
         tunnukset.append(rivi[0])
         if len(tunnukset) == KENTTIEN_MAARA:
             return tunnukset
+######################################################
+#      yhdistää kaksi edellisttä funktiota          #
+######################################################
 
+def hae_pelin_kentat(yhteys):
 
+    tunnukset = lentokentat_random_10(yhteys)
 
+    tunnukset = [KOTIKENTTA] + tunnukset
+
+    kentat = []
+
+    for tunnus in tunnukset:
+        kentta = hae_kentta_tiedot(yhteys, tunnus)
+
+        if kentta:
+            kentat.append(kentta)
+
+    return kentat
 ##############################################
 #        laskee a ja b kentän etäisyyden     #
 ##############################################
@@ -90,6 +106,35 @@ def etaisyys_km(yhteys, maa1, maa2):
 
     tulos2 = (hae_kentta_tiedot(yhteys, maa2)["latitude_deg"], hae_kentta_tiedot(yhteys, maa2)["longitude_deg"])
     return (geodesic(tulos1, tulos2).km)
+
+##############################################
+#         Tulokset (Top 5, tietokanta)       #
+##############################################
+def tallenna_tulos(yhteys, nimi, co2, raha):
+    """Tallentaa voittajan nimen ja tuloksen tauluun tulokset."""
+    kursori = yhteys.cursor()
+    kursori.execute(
+        "INSERT INTO tulokset (nimi, co2, raha) VALUES (%s, %s, %s)",
+        (nimi, co2, raha))
+    kursori.close()
+
+
+def hae_top5(yhteys):
+    """Hakee 5 parasta tulosta: vähiten päästöjä ensin, tasatilanteessa eniten rahaa."""
+    kursori = yhteys.cursor(dictionary=True)
+    kursori.execute(
+        "SELECT nimi, co2, raha FROM tulokset ORDER BY co2 ASC, raha DESC LIMIT 5")
+    rivit = kursori.fetchall()
+    kursori.close()
+    return rivit
+
+
+def top5_html():
+    """Top 5 -lista HTML-muodossa voittosivulle."""
+    teksti = "<h2>Top 5 (vähiten päästöjä)</h2><ol>"
+    for rivi in hae_top5(yhteys):
+        teksti += f"<li>{escape(rivi['nimi'])} – {rivi['co2']} kg CO₂, {rivi['raha']} €</li>"
+    return teksti + "</ol>"
 
 ########################################
 #       pelin aloitus ohjeet yms       #
@@ -114,12 +159,13 @@ def pelinaloitus():
 ##############
 
 
-def nayta_tilanne2(nimi, sijainti, raha, polttoaine):
-    teksti = "<p>--- PELAAJAN TILANNE ---</p>"
+def nayta_tilanne2(nimi, sijainti, raha, polttoaine, co2):
+    teksti = "<link rel='stylesheet' href='/static/peli.css'><p>--- PELAAJAN TILANNE ---</p>"
     teksti += f"<p>Pelaaja: {nimi}</p>"
     teksti += f"<p>Sijainti: {sijainti}</p>"
     teksti += f"<p>Raha: {raha}€</p>"
     teksti += f"<p>Polttoaine: {polttoaine}</p>"
+    teksti += f"<p>CO₂: {co2} kg</p>"
     teksti += f"<form method='POST' action='/peli'><input name='text' style='display: none'><input type='submit' style='display: none'> <a href='/uudelleen'>Aloita uudelleen</a>"
     return teksti
 
@@ -138,112 +184,134 @@ def tulosta_kentat2(yhteys, oma_sijainti, tunnukset):
 app = Flask(__name__)
 @app.route('/')
 def my_form():
-    return render_template('peli.html')
+    return render_template('aloitus.html')
 
-@app.route("/api/airports")
-def api_airports():
-    airports = []
-    for ident in tunnukset:
-
-        kentta = hae_kentta_tiedot(yhteys, ident)
-
-        if kentta and kentta["latitude_deg"] is not None:
-
-            airports.append({
-                "icao": kentta["ident"],
-                "name": kentta["name"],
-                "lat": float(kentta["latitude_deg"]),
-                "lon": float(kentta["longitude_deg"])
-            })
-
-    return jsonify(airports)
 
 @app.route('/', methods=['POST'])
 def my_form_post():
-    global yhteys, nykyinen_sijainti, tunnukset, pelaajan_nimi, raha, kaydyt_kentat, polttoaine
+
+    global yhteys, nykyinen_sijainti, tunnukset
+    global pelaajan_nimi, raha, kaydyt_kentat
+    global polttoaine, co2
+
     yhteys = avaa_yhteys()
-    pelinaloitus()
+
     pelaajan_nimi = request.form['text'].upper()
 
     nykyinen_sijainti = KOTIKENTTA
     raha = 0
     polttoaine = ALKU_POLTTOAINE
+    co2 = 0
+
     kaydyt_kentat = set()
+
     tunnukset = lentokentat_random_10(yhteys)
     tunnukset = [KOTIKENTTA] + tunnukset[:9]
 
-    try:
-        valinta = int(request.form['text'].upper()) - 1
-        polttoaine -= round(etaisyys_km(yhteys, nykyinen_sijainti, tunnukset[valinta]))
-        nykyinen_sijainti = tunnukset[valinta]
-        raha = anna_rahaa_uudesta_kentasta(nykyinen_sijainti, kaydyt_kentat, raha)
-    except ValueError:
-        pass
-
-    tilanne = ""
-    tilanne += nayta_tilanne2(pelaajan_nimi, nykyinen_sijainti, raha, polttoaine)
-    tilanne += tulosta_kentat2(yhteys, nykyinen_sijainti, tunnukset)
-    return lisaa_kartta(tilanne)
+    return redirect(url_for("peli_sivu"))
 
 
-@app.route('/peli', methods=['POST'])
-def peli():
-    global yhteys, nykyinen_sijainti, tunnukset, pelaajan_nimi, raha, kaydyt_kentat, polttoaine
-    try:
-        pelaajan_nimi
-    except NameError:
-        return redirect(url_for("my_form"))
+@app.route("/api/kentat")
+def api_kentat():
 
-    valinta = request.form['v'].upper()
-    if valinta.isdigit() and 1 <= int(valinta) <= len(tunnukset):
-        valinta = int(valinta)-1
-        polttoaine -= round(etaisyys_km(yhteys, nykyinen_sijainti, tunnukset[valinta]))
-        if (polttoaine < 0):
-            return redirect(url_for("havio"))
-        nykyinen_sijainti = tunnukset[valinta]
-        if (nykyinen_sijainti == KOTIKENTTA):
-            if (raha < TAVOITE_RAHA):
-                return redirect(url_for("havio"))
-            else:
-                return redirect(url_for("voitto"))
-        raha = anna_rahaa_uudesta_kentasta(nykyinen_sijainti, kaydyt_kentat, raha)
+    kentat = []
 
-    tilanne = ""
-    tilanne += nayta_tilanne2(pelaajan_nimi, nykyinen_sijainti, raha, polttoaine)
-    tilanne += tulosta_kentat2(yhteys, nykyinen_sijainti, tunnukset)
-    return lisaa_kartta(tilanne)
+    for tunnus in tunnukset:
+        kentta = hae_kentta_tiedot(yhteys, tunnus)
+
+        if kentta:
+            kentat.append(kentta)
+
+    return jsonify({
+    "kentat": kentat,
+    "pelaaja": pelaajan_nimi
+    })
 
 
-@app.route('/havio', methods=['GET', 'POST'])
-def havio():
-    global raha
-    return f"<h1>Hävisit pelin</h1><p>Raha:{raha}€</p><a href='/uudelleen'>Aloita uudelleen</a>"
-@app.route('/voitto', methods=['GET', 'POST'])
-def voitto():
-    global raha
-    return f"<h1>Voitit pelin</h1><p>Raha:{raha}€</p><a href='/uudelleen'>Aloita uudelleen</a>"
+@app.route("/peli")
+def peli_sivu():
+    return render_template("peli.html")
 
+
+@app.route('/api/lento', methods=['POST'])
+def lennä():
+
+    global nykyinen_sijainti, raha, pelaajan_nimi
+    global polttoaine, co2, kaydyt_kentat
+
+    data = request.get_json()
+    kohde = data['kohde']
+
+    matka = round(
+        etaisyys_km(yhteys, nykyinen_sijainti, kohde)
+    )
+
+    polttoaine -= matka
+    co2 += round(matka * CO2_KERROIN)
+
+    if polttoaine < 0:
+        return jsonify({"tila": "havio"})
+
+    nykyinen_sijainti = kohde
+
+    if nykyinen_sijainti == KOTIKENTTA:
+
+        if raha < TAVOITE_RAHA:
+            return jsonify({"tila": "havio"})
+
+        tallenna_tulos(yhteys, pelaajan_nimi, co2, raha)
+
+        return jsonify({"tila": "voitto"})
+
+    raha = anna_rahaa_uudesta_kentasta(
+        nykyinen_sijainti,
+        kaydyt_kentat,
+        raha
+    )
+
+    return jsonify({
+        "tila": "onnistui",
+        "pelaaja": pelaajan_nimi,
+        "sijainti": nykyinen_sijainti,
+        "raha": raha,
+        "polttoaine": polttoaine,
+        "co2": co2
+    })
 
 @app.route('/uudelleen', methods=['GET', 'POST'])
 def uudelleen():
     return redirect(url_for("my_form"))
-
-def lisaa_kartta(tilanne):
-
-    tilanne += """
-    <h2>Lentokenttien kartta</h2>
-
-    <div id="map" style="height: 500px; width: 100%;"></div>
-
-    <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <script src="/static/map.js"></script>
-    """
-
-    return tilanne
+############# yhdistää loppu css peliin
+@app.route('/havio', methods=['GET', 'POST'])
+def havio():
+    global raha, co2
+    return (
+        "<!DOCTYPE html><html lang='fi'><head><meta charset='UTF-8'>"
+        "<link rel='stylesheet' href='/static/loppu.css'>"
+        "</head><body class='loppu'>"
+        "<div class='loppu-laatikko'>"
+        "<h1 class='loppu-otsikko'>Hävisit pelin</h1>"
+        f"<p class='loppu-raha'>Raha: {raha}€</p>"
+        f"<p class='loppu-raha'>CO₂: {co2} kg</p>"
+        "<a class='uudelleen-nappi' href='/uudelleen'>Pelaa uudelleen</a>"
+        "</div></body></html>"
+    )
 
 
+@app.route('/voitto', methods=['GET', 'POST'])
+def voitto():
+    global raha, co2
+    return (
+        "<!DOCTYPE html><html lang='fi'><head><meta charset='UTF-8'>"
+        "<link rel='stylesheet' href='/static/loppu.css'>"
+        "</head><body class='loppu'>"
+        "<div class='loppu-laatikko'>"
+        "<h1 class='loppu-otsikko'>Voitit pelin</h1>"
+        f"<p class='loppu-raha'>Raha: {raha}€</p>"
+        f"<p class='loppu-raha'>CO₂: {co2} kg</p>"
+        + top5_html() +
+        "<a class='uudelleen-nappi' href='/uudelleen'>Pelaa uudelleen</a>"
+        "</div></body></html>"
+    )
+##########################
 app.run(host="127.0.0.1", port=3000, debug=True)

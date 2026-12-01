@@ -1,0 +1,18 @@
+.pelialue {
+    display: flex;
+    height: 85vh;
+    gap: 15px;
+}
+
+.pelaaja-laatikko {
+    width: 280px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+}
+
+#kartta {
+    flex: 1;
+    height: 100%;
+    border-radius: 10px;
+}

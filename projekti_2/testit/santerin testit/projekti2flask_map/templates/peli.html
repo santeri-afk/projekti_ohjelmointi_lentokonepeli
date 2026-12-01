@@ -1,18 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fi">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="..\kartta.js"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='aloitus.css') }}">
+    <title>Lentopeli</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet"
+          href="../static/peli.css">
 </head>
+
 <body>
-    <h1>Anna nimi:</h1>
-    <form method="POST">
-    <input name="text">
-    <input type="submit">
-</form>
+
+    <h1>Lentopeli</h1>
+
+Voit rakentaa sivun esimerkiksi näin:
+<div class="pelialue">
+
+    <!-- Pelaajan tiedot vasemmalla -->
+    <div class="pelaaja-laatikko">
+
+        <h2>Pelaajan tiedot</h2>
+
+        <p id="pelaaja">Pelaaja:</p>
+        <p id="sijainti">Sijainti:</p>
+        <p id="raha">Raha: 0 €</p>
+        <p id="polttoaine">Polttoaine: 9000 km</p>
+        <p id="co2">CO₂: 0 kg</p>
+
+        <hr>
+
+        <h3>Valittu lentokenttä</h3>
+
+        <div id="kentta-tiedot">
+            Valitse lentokenttä kartalta.
+        </div>
+
+        <button id="lennä-nappi" disabled>
+            Lennä tänne
+        </button>
+
+    </div>
+
+    <!-- Kartta oikealla -->
+    <div id="kartta"></div>
+
+</div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script type="module" src="../static/kartta.js"></script>
+
+</body>
 </html>
