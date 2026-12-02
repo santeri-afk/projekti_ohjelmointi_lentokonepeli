@@ -79,9 +79,9 @@ def lentokentat_random_10(yhteys):
         tunnukset.append(rivi[0])
         if len(tunnukset) == KENTTIEN_MAARA:
             return tunnukset
-######################################################
-#      yhdistää kaksi edellisttä funktiota          #
-######################################################
+###################################################################
+#      yhdistää kaksi edellisttä funktiota js koodia varten       #
+###################################################################
 
 def hae_pelin_kentat(yhteys):
 
@@ -98,6 +98,7 @@ def hae_pelin_kentat(yhteys):
             kentat.append(kentta)
 
     return kentat
+
 ##############################################
 #        laskee a ja b kentän etäisyyden     #
 ##############################################
@@ -154,32 +155,9 @@ def pelinaloitus():
     print("  Suunnittele reittisi siis tarkasti!")
     print("\nHyvää lentoa!\n")
 
-##############
-#   Peli     #
-##############
-
-
-def nayta_tilanne2(nimi, sijainti, raha, polttoaine, co2):
-    teksti = "<link rel='stylesheet' href='/static/peli.css'><p>--- PELAAJAN TILANNE ---</p>"
-    teksti += f"<p>Pelaaja: {nimi}</p>"
-    teksti += f"<p>Sijainti: {sijainti}</p>"
-    teksti += f"<p>Raha: {raha}€</p>"
-    teksti += f"<p>Polttoaine: {polttoaine}</p>"
-    teksti += f"<p>CO₂: {co2} kg</p>"
-    teksti += f"<form method='POST' action='/peli'><input name='text' style='display: none'><input type='submit' style='display: none'> <a href='/uudelleen'>Aloita uudelleen</a>"
-    return teksti
-
-def tulosta_kentat2(yhteys, oma_sijainti, tunnukset):
-    palautus = "<form method='POST'>"
-    numero = 1
-    for tunnus in tunnukset:
-        kentta = hae_kentta_tiedot(yhteys, tunnus)
-        matka = etaisyys_km(yhteys, oma_sijainti, tunnus)
-        palautus += f"<p>{str(numero)}. {kentta["name"]}</p> <p>({kentta["ident"]})</p> <p>-{kentta["municipality"]}-</p> <p>{round(matka)}km</p> <input type='submit' value='{numero}' name='v'/>"
-        numero = numero + 1
-    palautus += "</form>"
-    return palautus
-
+#########################
+#    Peli flaskilla     #
+#########################
 
 app = Flask(__name__)
 @app.route('/')
@@ -232,7 +210,7 @@ def api_kentat():
 def peli_sivu():
     return render_template("peli.html")
 
-
+# kartta.js file fetchaa tietoa /api/lento peli koodin pyörittämiseen
 @app.route('/api/lento', methods=['POST'])
 def lennä():
 
