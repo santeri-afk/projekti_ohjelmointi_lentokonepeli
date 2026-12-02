@@ -1,5 +1,6 @@
 
 "use strict";
+// karttan ja markereitten luonti
 console.log("UUSI KARTTA.JS LADATTU!");
 const kartta = L.map("kartta").setView([54, 15], 4);
 
@@ -40,7 +41,7 @@ async function haeKentat() {
 }
 
 
-// Näytetään valitun lentokentän tiedot
+// näyttää valitun lentokentän tiedot
 function naytaKentta(kentta) {
 
     const tiedot = document.getElementById("kentta-tiedot");
@@ -55,6 +56,7 @@ function naytaKentta(kentta) {
 
     nappi.disabled = false;
 
+    // hakee pelin koodin /api/lento sivulta missä pyörii meidän lento koodi
     nappi.onclick = async function() {
 
         nappi.disabled = true;
@@ -94,7 +96,7 @@ function naytaKentta(kentta) {
                 return;
             }
 
-            // Jos lento onnistuu
+            // Jos lento onnistuu päivittää tiedot
             if (tulos.tila === "onnistui") {
 
                 document.getElementById("sijainti").textContent =
@@ -120,7 +122,7 @@ function naytaKentta(kentta) {
         } catch (error) {
 
             console.error("Lentovirhe:", error);
-            alert("Lentäminen epäonnistui. Tarkista palvelimen toiminta.");
+            alert("Lentäminen epäonnistui.");
 
         } finally {
 
