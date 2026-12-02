@@ -5,6 +5,7 @@ from geopy.distance import geodesic
 from flask import Flask, request, render_template, url_for, redirect, jsonify
 import sys
 from html import escape
+import json
 
 ###############################
 # Laita oma user ja salasana  #
@@ -12,7 +13,7 @@ from html import escape
 YHTEYS_TIEDOT = {
     "host": "127.0.0.1",
     "port": 3306,
-    "database": "projekti",
+    "database": "flight_game",
     "user": "root",
     "password": "123#edcvBnmko=9",
     "autocommit": True,
@@ -193,6 +194,8 @@ def my_form_post():
 def api_kentat():
 
     kentat = []
+    global nykyinen_sijainti, raha, pelaajan_nimi
+    global polttoaine, co2, kaydyt_kentat
 
     for tunnus in tunnukset:
         kentta = hae_kentta_tiedot(yhteys, tunnus)
@@ -201,10 +204,34 @@ def api_kentat():
             kentat.append(kentta)
 
     return jsonify({
-    "kentat": kentat,
-    "pelaaja": pelaajan_nimi
+        "kentat": kentat,
+        "pelaaja": pelaajan_nimi,
     })
 
+
+@app.route('/api/etaisyys', methods=['POST'])
+def api_etaisyys():
+    global nykyinen_sijainti, raha, pelaajan_nimi
+    global polttoaine, co2, kaydyt_kentat
+
+    data = request.get_json()
+
+    kohde = data.get('kohde')
+
+    if not kohde:
+        return jsonify({"virhe": "Kohde puuttuu"}), 400
+
+    try:
+        matka = round(
+            etaisyys_km(yhteys, nykyinen_sijainti, kohde)
+        )
+
+        return jsonify({
+            "matka": matka
+        })
+
+    except ValueError as virhe:
+        return jsonify({"virhe": str(virhe)}), 400
 
 @app.route("/peli")
 def peli_sivu():
@@ -255,6 +282,8 @@ def lennä():
         "polttoaine": polttoaine,
         "co2": co2
     })
+
+
 
 @app.route('/uudelleen', methods=['GET', 'POST'])
 def uudelleen():
