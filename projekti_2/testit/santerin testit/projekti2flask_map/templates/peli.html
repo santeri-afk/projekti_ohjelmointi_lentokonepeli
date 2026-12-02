@@ -13,10 +13,10 @@
 </head>
 
 <body>
+    <div class="ylapalkki">
+        <h1>Lentopeli</h1>
+</div>
 
-    <h1>Lentopeli</h1>
-
-Voit rakentaa sivun esimerkiksi näin:
 <div class="pelialue">
 
     <!-- Pelaajan tiedot vasemmalla -->
@@ -31,6 +31,12 @@ Voit rakentaa sivun esimerkiksi näin:
         <p id="co2">CO₂: 0 kg</p>
 
         <hr>
+    </div>
+
+        <!-- Kartta keskellä -->
+    <div id="kartta"></div>
+
+    <div class="lento">
 
         <h3>Valittu lentokenttä</h3>
 
@@ -41,11 +47,10 @@ Voit rakentaa sivun esimerkiksi näin:
         <button id="lennä-nappi" disabled>
             Lennä tänne
         </button>
-
+        <hr>
     </div>
 
-    <!-- Kartta oikealla -->
-    <div id="kartta"></div>
+
 
 </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
