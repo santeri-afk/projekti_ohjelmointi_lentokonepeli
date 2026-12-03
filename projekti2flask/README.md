@@ -1,21 +1,22 @@
-# Lentopeli (2)
+# Lentopeli 
 
-## Säännöt ja tavoite
+**Tekijät:** Atte, Jeremi, Santeri
 
-**Tavoite:** lennä ympäri Eurooppaa, kerää vähintään 400 € ja palaa takaisin Helsinki-Vantaalle (EFHK) mahdollisimman lyhyellä reitillä ja pienillä päästöillä.
+Selaimessa pelattava lentopeli. Lennä Helsingistä ympäri Eurooppaa kartalla, kerää 400 € ja palaa kotiin ennen kuin polttoaine loppuu. Lennot tuottavat CO₂-päästöjä, ja Top 5 -listalla ovat voittajat, joilla on ollut vähiten päästöjä.
 
-- Polttoainetta on 9000 km. Jokainen lento kuluttaa sitä lennetyn matkan verran.
-- Jokainen lento tuottaa CO₂-päästöjä.
-- Uudesta kentästä saa rahaa , jo käydystä kentästä ei.
-- **Voitat**, kun palaat Helsinkiin vähintään 400 €:n kanssa.
-- **Häviät**, jos polttoaine loppuu tai palaat Helsinkiin liian pienellä rahamäärällä.
-- Voittajat tallentuvat tietokantaan, ja Top 5 -listalla ensimmäisenä on se, jolla on vähiten päästöjä.
+## Säännöt
 
-## Aja nämä:
+- Polttoainetta on 9000 km, ja jokainen lento kuluttaa sitä.
+- Uudesta kentästä saa rahaa (65–125 €), jo käydystä ei.
+- **Voitat**, kun palaat Helsinkiin (EFHK) vähintään 400 €:n kanssa.
+- **Häviät**, jos polttoaine loppuu tai palaat liian pienellä rahamäärällä.
+
+## Asennus
+
+Tarvitset Python, MariaDB, HeidiSQL ja internet-yhteyden (kartta ladataan netistä).
+
+```
 pip install flask
 pip install mysql-connector-python
 pip install geopy
-
-## Muuta
-Tarvitset sql tietokannan joka löytyy sql kansiosta. 
-Vaihda pelin yläosassa olevaan yhteys kohtaan oma käyttäjä tunnus ja salasana
+```
