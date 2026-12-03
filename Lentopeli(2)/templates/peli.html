@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Lentopeli</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet"
+          href="../static/peli.css">
+        
+</head>
+
+<body>
+    <div class="ylapalkki">
+        <h1>Lentopeli</h1>
+</div>
+
+<div class="pelialue">
+
+    <!-- Pelaajan tiedot vasemmalla -->
+    <div class="pelaaja-laatikko">
+
+        <h2>Pelaajan tiedot</h2>
+
+        <p id="pelaaja">Pelaaja:</p>
+        <p id="sijainti">Sijainti:</p>
+        <p id="raha">Raha: 0 €</p>
+        <p id="polttoaine">Polttoaine: 9000 km</p>
+        <p id="co2">CO₂: 0 kg</p>
+
+        <hr>
+    </div>
+    <div id="game-alert" class="game-alert">
+
+    </div>
+        <!-- Kartta keskellä -->
+    <div id="kartta"></div>
+
+    <div class="lento">
+
+        <h3>Valittu lentokenttä</h3>
+
+        <div id="kentta-tiedot">
+            Valitse lentokenttä kartalta.
+        </div>
+
+        <button id="lennä-nappi" disabled>
+            Lennä tänne
+        </button>
+        <hr>
+    </div>
+
+
+
+</div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script type="module" src="../static/kartta.js"></script>
+
+</body>
+</html>
