@@ -173,6 +173,69 @@ function naytaKentta(kentta) {
 
 };
 
+let alertTimer;
+
+function showAlert(message) {
+    const alertBox = document.getElementById("game-alert");
+
+    alertBox.innerHTML = message;
+    alertBox.style.display = "block";
+
+    clearTimeout(alertTimer);
+
+    alertTimer = setTimeout(() => {
+        alertBox.style.display = "none";
+    }, 10000);
+}
+
+document.getElementById("game-alert").addEventListener("click", () => {
+    clearTimeout(alertTimer);
+    document.getElementById("game-alert").style.display = "none";
+});
 
 
 haeKentat();
+showAlert(`
+    <h2>✈ LENTOPELI</h2>
+
+    <h3>Tervetuloa lentäjä!</h3>
+
+    <p>
+        Lähdet matkalle Helsinki-Vantaalta (EFHK)
+        ympäri Eurooppaa.
+    </p>
+
+    <h3> Tehtäväsi</h3>
+
+    <p>
+        Kerää yhteensä <b>400 €</b> lentämällä
+        kentältä toiselle.
+    </p>
+
+    <p>
+        Käytössäsi on <b>9000 km</b> polttoainetta.
+        Jokainen lento kuluttaa sitä.
+    </p>
+
+    <p>
+        Palaa lopuksi takaisin Helsinkiin (EFHK).
+    </p>
+
+    <h3 class="warning">⚠ VAROITUS</h3>
+
+    <p class="warning">
+        Jos polttoaine loppuu kesken matkan,
+        peli on hävitty!
+    </p>
+
+    <p>Suunnittele reittisi siis tarkasti.</p>
+
+    <h3>Hyvää lentoa! ✈</h3>
+
+    <p class="close-text">
+        Sulje ilmoitus klikkaamalla sitä.
+    </p>
+`);
+
+
+

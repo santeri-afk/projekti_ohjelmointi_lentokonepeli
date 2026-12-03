@@ -65,3 +65,48 @@ body {
     border: 3px solid #4f5666;
 }
 
+.game-alert {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    width: 90%;
+    max-width: 550px;
+
+    background: #172033;
+    color: white;
+
+    padding: 30px;
+    border-radius: 15px;
+
+    border: 2px solid #3498db;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+
+    z-index: 9999;
+    cursor: pointer;
+
+    display: none;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.game-alert h2 {
+    color: #3498db;
+    margin-top: 0;
+}
+
+.game-alert h3 {
+    color: #f1c40f;
+}
+
+.game-alert .warning {
+    color: #ff6b6b;
+    font-weight: bold;
+}
+
+.game-alert .close-text {
+    color: #aaa;
+    font-size: 13px;
+    margin-top: 20px;
+}
