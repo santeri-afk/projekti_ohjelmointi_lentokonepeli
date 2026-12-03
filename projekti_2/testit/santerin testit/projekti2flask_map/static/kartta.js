@@ -2,7 +2,12 @@
 "use strict";
 // karttan ja markereitten luonti
 console.log("UUSI KARTTA.JS LADATTU!");
-const kartta = L.map("kartta").setView([54, 15], 4);
+const kartta = L.map("kartta", {
+    minZoom: 4,
+    maxZoom: 5,
+    zoomControl: true,
+    scrollWheelZoom: true
+}).setView([54, 15], 4);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors"
