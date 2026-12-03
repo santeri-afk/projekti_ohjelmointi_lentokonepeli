@@ -85,7 +85,81 @@ function naytaKentta(kentta) {
             "Distance could not be calculated.";
     });
 
-    // Keep your existing flight button functionality here
+    nappi.onclick = async function() {
+
+            nappi.disabled = true;
+            nappi.textContent = "Lennetään...";
+
+            try {
+
+                const response = await fetch("/api/lento", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        kohde: kentta.ident
+                    })
+
+                });
+
+                if (!response.ok) {
+                    throw new Error("Lentopyyntö epäonnistui");
+                }
+
+                const tulos = await response.json();
+
+                // Jos pelaaja häviää
+                if (tulos.tila === "havio") {
+                    window.location.href = "/havio";
+                    return;
+                }
+
+                // Jos pelaaja voittaa
+                if (tulos.tila === "voitto") {
+                    window.location.href = "/voitto";
+                    return;
+                }
+
+                // Jos lento onnistuu päivittää tiedot
+                if (tulos.tila === "onnistui") {
+
+                    document.getElementById("sijainti").textContent =
+                        "Sijainti: " + tulos.sijainti;
+
+                    document.getElementById("raha").textContent =
+                        "Raha: " + tulos.raha + " €";
+
+                    document.getElementById("polttoaine").textContent =
+                        "Polttoaine: " + tulos.polttoaine + " km";
+
+                    document.getElementById("co2").textContent =
+                        "CO₂: " + tulos.co2 + " kg";
+
+                    tiedot.innerHTML = `
+                        <h3>Lento onnistui!</h3>
+                        <p>Saavuit kentälle ${tulos.sijainti}</p>
+                        <p>Sait rahaa ja polttoainetta kului.</p>
+                    `;
+
+                }
+
+            } catch (error) {
+
+                console.error("Lentovirhe:", error);
+                alert("Lentäminen epäonnistui.");
+
+            } finally {
+
+                nappi.disabled = false;
+                nappi.textContent = "Lennä tänne";
+
+            }
+
+        };
 
 };
 
