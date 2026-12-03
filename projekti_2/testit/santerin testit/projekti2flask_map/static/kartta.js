@@ -4,9 +4,14 @@
 console.log("UUSI KARTTA.JS LADATTU!");
 const kartta = L.map("kartta", {
     minZoom: 4,
-    maxZoom: 5,
+    maxZoom: 6,
     zoomControl: true,
-    scrollWheelZoom: true
+    scrollWheelZoom: true,
+    maxBounds: [
+        [30, -30],  // Southwest corner (bottom-left)
+        [75, 65]    // Northeast corner (top-right)
+    ],
+    maxBoundsViscosity: 1.0
 }).setView([54, 15], 4);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
