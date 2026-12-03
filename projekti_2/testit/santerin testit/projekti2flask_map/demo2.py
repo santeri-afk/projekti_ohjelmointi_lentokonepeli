@@ -25,6 +25,7 @@ KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
 TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
 CO2_KERROIN = 0.25         # kg CO2 per lennetty km
+MINIMI_ETAISYYS = 200
 
 def avaa_yhteys():
     """Avaa yhteyden tietokantaan ja palauttaa yhteysolion."""
@@ -67,6 +68,7 @@ def hae_kentta_tiedot(yhteys, ident):
 #      Hakee kymmenen random kentän identit          #
 ######################################################
 def lentokentat_random_10(yhteys):
+    global MINIMI_ETÄISYYS
     kursori = yhteys.cursor()
     sql = """SELECT ident FROM airport
              WHERE continent = 'EU' AND type = 'large_airport'
@@ -75,11 +77,33 @@ def lentokentat_random_10(yhteys):
     tulos = kursori.fetchall()
     kursori.close()
 
-    tunnukset = []
+    valitut = [KOTIKENTTA]
+
     for rivi in tulos:
-        tunnukset.append(rivi[0])
-        if len(tunnukset) == KENTTIEN_MAARA:
-            return tunnukset
+        uusi_kentta = rivi[0]
+
+        tarpeeksi_kaukana = True
+
+        for vanha_kentta in valitut:
+            matka = etaisyys_km(yhteys,uusi_kentta,vanha_kentta)
+
+            if matka < MINIMI_ETAISYYS:
+                tarpeeksi_kaukana = False
+                break
+
+        if tarpeeksi_kaukana:
+            valitut.append(uusi_kentta)
+
+        if len(valitut) == KENTTIEN_MAARA + 1:
+            break
+
+    if len(valitut) < KENTTIEN_MAARA + 1:
+        raise ValueError(
+            "Sopivia lentokenttiä ei löytynyt tarpeeksi."
+        )
+
+    return valitut[1:]
+
 ###################################################################
 #      yhdistää kaksi edellisttä funktiota js koodia varten       #
 ###################################################################
@@ -181,11 +205,10 @@ def my_form_post():
     raha = 0
     polttoaine = ALKU_POLTTOAINE
     co2 = 0
-
-    kaydyt_kentat = set()
+    kaydyt_kentat = {KOTIKENTTA}
 
     tunnukset = lentokentat_random_10(yhteys)
-    tunnukset = [KOTIKENTTA] + tunnukset[:9]
+    tunnukset = [KOTIKENTTA] + tunnukset
 
     return redirect(url_for("peli_sivu"))
 
