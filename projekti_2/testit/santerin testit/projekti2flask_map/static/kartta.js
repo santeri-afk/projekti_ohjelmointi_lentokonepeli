@@ -3,7 +3,7 @@
 // karttan ja markereitten luonti
 console.log("UUSI KARTTA.JS LADATTU!");
 const kartta = L.map("kartta", {
-    minZoom: 4,
+    minZoom: 5,
     maxZoom: 6,
     zoomControl: true,
     scrollWheelZoom: true,
