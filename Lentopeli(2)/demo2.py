@@ -15,7 +15,7 @@ YHTEYS_TIEDOT = {
     "port": 3306,
     "database": "flight_game",
     "user": "root",
-    "password": "123#edcvBnmko=9",
+    "password": "*****",
     "autocommit": True,
     "collation": "utf8mb4_general_ci",
 }
