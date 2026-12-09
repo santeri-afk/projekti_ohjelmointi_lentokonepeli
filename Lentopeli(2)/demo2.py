@@ -74,7 +74,7 @@ def lentokentat_random_10(yhteys):
     kursori = yhteys.cursor()
     sql = """SELECT ident FROM airport
              WHERE continent = 'EU' AND type = 'large_airport'
-             ORDER BY RAND() LIMIT 10"""
+             ORDER BY RAND() LIMIT 100"""
     kursori.execute(sql)
     tulos = kursori.fetchall()
     kursori.close()
