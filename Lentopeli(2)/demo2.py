@@ -300,7 +300,7 @@ def lennä():
     return jsonify({
         "tila": "onnistui",
         "pelaaja": pelaajan_nimi,
-        "sijainti": nykyinen_sijainti,
+        "sijainti": hae_kentta_tiedot(yhteys, nykyinen_sijainti)["municipality"],
         "raha": raha,
         "polttoaine": polttoaine,
         "co2": co2
