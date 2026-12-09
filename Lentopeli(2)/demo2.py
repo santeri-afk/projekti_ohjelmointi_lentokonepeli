@@ -14,20 +14,34 @@ YHTEYS_TIEDOT = {
     "host": "127.0.0.1",
     "port": 3306,
     "database": "flight_game",
-    "user": "atte",
-    "password": "140507",
+    "user": "root",
+    "password": "123#edcvBnmko=9",
     "autocommit": True,
     "collation": "utf8mb4_general_ci",
 }
 
-KOTIKENTTA = "EFHK"        # Helsinki-Vantaa
-KENTTIEN_MAARA = 10         # montako kohdekenttaa arvotaan peliin
-TAVOITE_RAHA = 700         # paljonko rahaa pitaa kerata voittaakseen
-ALKU_POLTTOAINE = 9000     # kilometreina
-CO2_KERROIN = 0.25         # kg CO2 per lennetty km
-MINIMI_ETAISYYS = 100      # minimi etäisyys
-MAX_POLTTOAINE = 15000     # kuinka paljon bensaa pelaajalla voi olla maksimissaan
-BENSAN_HINTA = 0.20        # kuinka paljon bensa maksaa 1km = 0.20
+KOTIKENTTA = "EFHK"
+
+# Pelin asetukset
+KENTTIEN_MAARA = 15
+TAVOITE_RAHA = 450
+
+# Polttoaine
+ALKU_POLTTOAINE = 12000
+MAX_POLTTOAINE = 15000
+BENSAN_HINTA = 0.08
+
+# Päästöt
+CO2_KERROIN = 0.25
+
+# Lentokenttien välinen minimietäisyys
+MINIMI_ETAISYYS = 200
+
+# Cargo-palkkiot
+CARGO_MIN_PALKKIO = 70
+CARGO_MAX_PALKKIO = 160
+CARGO_PERUSTA = 40
+CARGO_KM_KERROIN = 0.06
 
 def avaa_yhteys():
     """Avaa yhteyden tietokantaan ja palauttaa yhteysolion."""
@@ -38,7 +52,7 @@ def avaa_yhteys():
 ###################################
 def anna_rahaa_uudesta_kentasta(kohde, kaydyt_kentat, raha):
     if kohde not in kaydyt_kentat:
-        saatu_raha = random.randint(65, 125)
+        saatu_raha = random.randint(40, 70)
         raha += saatu_raha
         kaydyt_kentat.add(kohde)
 
@@ -51,6 +65,15 @@ def anna_rahaa_uudesta_kentasta(kohde, kaydyt_kentat, raha):
 
     return raha  
 
+def laske_cargo_palkkio(matka):
+    palkkio = CARGO_PERUSTA + matka * CARGO_KM_KERROIN
+
+    palkkio = round(palkkio)
+
+    return max(
+        CARGO_MIN_PALKKIO,
+        min(palkkio, CARGO_MAX_PALKKIO)
+    )
 #######################################################
 #     Hakee tietokannasta kenttien tiedot identillä   #
 #######################################################
@@ -70,7 +93,7 @@ def hae_kentta_tiedot(yhteys, ident):
 #      Hakee kymmenen random kentän identit          #
 ######################################################
 def lentokentat_random_10(yhteys):
-    global MINIMI_ETÄISYYS
+    global MINIMI_ETAISYYS
     kursori = yhteys.cursor()
     sql = """SELECT ident FROM airport
              WHERE continent = 'EU' AND type = 'large_airport'
@@ -325,7 +348,7 @@ def ota_cargo():
         etaisyys_km(yhteys, nykyinen_sijainti, kohde)
     )
 
-    palkkio = 100 
+    palkkio = laske_cargo_palkkio(matka) 
 
     lahto_kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
     kohde_kentta = hae_kentta_tiedot(yhteys, kohde)
