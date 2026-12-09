@@ -25,7 +25,7 @@ KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
 TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
 CO2_KERROIN = 0.25         # kg CO2 per lennetty km
-MINIMI_ETAISYYS = 200
+MINIMI_ETAISYYS = 200      # minimi etäisyys
 
 def avaa_yhteys():
     """Avaa yhteyden tietokantaan ja palauttaa yhteysolion."""
