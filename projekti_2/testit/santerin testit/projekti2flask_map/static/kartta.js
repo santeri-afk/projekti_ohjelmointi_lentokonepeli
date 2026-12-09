@@ -31,7 +31,7 @@ async function haeKentat() {
         const kentat = data.kentat;
         
         document.getElementById("pelaaja").textContent = "Pelaaja: " + data.pelaaja;
-
+        document.getElementById("sijainti").textContent = "Sijainti: " + data.sijainnin_nimi;
         kentat.forEach(kentta => {
 
             const marker = L.marker([
@@ -138,7 +138,7 @@ function naytaKentta(kentta) {
                 if (tulos.tila === "onnistui") {
 
                     document.getElementById("sijainti").textContent =
-                        "Sijainti: " + tulos.sijainti;
+                        "Sijainti: " + tulos.sijainnin_nimi;
 
                     document.getElementById("raha").textContent =
                         "Raha: " + tulos.raha + " €";
@@ -280,8 +280,8 @@ function paivitaCargoNakyma(cargo) {
     }
 
     tiedot.innerHTML = `
-        <p><b>Lähtö:</b> ${cargo.lahto}</p>
-        <p><b>Kohde:</b> ${cargo.kohde}</p>
+        <p><b>Lähtö:</b> ${cargo.lahto_nimi}</p>
+        <p><b>Kohde:</b> ${cargo.kohde_nimi}</p>
         <p><b>Palkkio:</b> ${cargo.palkkio} €</p>
         <p>Toimita rahti oikealle lentokentälle!</p>
     `;

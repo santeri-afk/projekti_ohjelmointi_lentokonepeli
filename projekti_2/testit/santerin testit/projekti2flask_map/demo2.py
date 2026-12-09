@@ -25,7 +25,7 @@ KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
 TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
 CO2_KERROIN = 0.25         # kg CO2 per lennetty km
-MINIMI_ETAISYYS = 200      # minimi etäisyys
+MINIMI_ETAISYYS = 100      # minimi etäisyys
 MAX_POLTTOAINE = 15000     # kuinka paljon bensaa pelaajalla voi olla maksimissaan
 BENSAN_HINTA = 0.20        # kuinka paljon bensa maksaa 1km = 0.20
 
@@ -221,16 +221,17 @@ def api_kentat():
     kentat = []
     global nykyinen_sijainti, raha, pelaajan_nimi
     global polttoaine, co2, kaydyt_kentat
-
+    nykyinen_kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
     for tunnus in tunnukset:
         kentta = hae_kentta_tiedot(yhteys, tunnus)
 
         if kentta:
             kentat.append(kentta)
-
+    
     return jsonify({
         "kentat": kentat,
         "pelaaja": pelaajan_nimi,
+        "sijainnin_nimi": nykyinen_kentta["name"]
     })
 
 
@@ -326,9 +327,13 @@ def ota_cargo():
 
     palkkio = 100 + round(matka * 0.25)
 
+    lahto_kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
+    kohde_kentta = hae_kentta_tiedot(yhteys, kohde)
     cargo_tehtava = {
         "lahto": nykyinen_sijainti,
         "kohde": kohde,
+        "lahto_nimi": lahto_kentta["name"],
+        "kohde_nimi": kohde_kentta["name"],
         "palkkio": palkkio
     }
 
@@ -362,6 +367,8 @@ def lennä():
         return jsonify({"tila": "havio"})
 
     nykyinen_sijainti = kohde
+    kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
+    sijainnin_nimi = kentta["name"]
     cargo_toimitettu = None
 
     if cargo_tehtava is not None:
@@ -390,7 +397,7 @@ def lennä():
     return jsonify({
         "tila": "onnistui",
         "pelaaja": pelaajan_nimi,
-        "sijainti": nykyinen_sijainti,
+        "sijainti": sijainnin_nimi,
         "raha": raha,
         "polttoaine": polttoaine,
         "co2": co2,
