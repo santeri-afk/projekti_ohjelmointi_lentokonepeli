@@ -154,7 +154,18 @@ function naytaKentta(kentta) {
                         <p>Saavuit kentälle ${tulos.sijainti}</p>
                         <p>Sait rahaa ja polttoainetta kului.</p>
                     `;
+                    paivitaCargoNakyma(tulos.cargo_tehtava);
 
+                    if (tulos.cargo_toimitettu) {
+                        alert(
+                            "Cargo toimitettu! Sait " +
+                            tulos.cargo_toimitettu.palkkio +
+                            " € palkkion!"
+                        );
+
+                        document.getElementById("raha").textContent =
+                            "Raha: " + tulos.raha + " €";
+                    }
                 }
 
             } catch (error) {
@@ -193,6 +204,88 @@ document.getElementById("game-alert").addEventListener("click", () => {
     document.getElementById("game-alert").style.display = "none";
 });
 
+document.getElementById("osta-bensaa").addEventListener("click", async () => {
+
+    const maara = Number(
+        document.getElementById("bensa-maara").value
+    );
+
+    try {
+        const response = await fetch("/api/osta_bensaa", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                maara: maara
+            })
+        });
+
+        const tulos = await response.json();
+
+        if (!response.ok) {
+            alert(tulos.viesti);
+            return;
+        }
+
+        document.getElementById("raha").textContent =
+            "Raha: " + tulos.raha + " €";
+
+        document.getElementById("polttoaine").textContent =
+            "Polttoaine: " + tulos.polttoaine + " km";
+
+        alert("Ostit " + maara + " km polttoainetta!");
+
+    } catch (error) {
+        console.error("Bensan osto epäonnistui:", error);
+        alert("Polttoaineen ostaminen epäonnistui.");
+    }
+});
+
+document.getElementById("ota-cargo").addEventListener("click", async () => {
+
+    try {
+        const response = await fetch("/api/cargo/ota", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        const tulos = await response.json();
+
+        if (!response.ok) {
+            alert(tulos.viesti);
+            return;
+        }
+
+        paivitaCargoNakyma(tulos.cargo);
+
+        alert("Cargo-tehtävä vastaanotettu!");
+
+    } catch (error) {
+        console.error("Cargo-virhe:", error);
+        alert("Cargo-tehtävän vastaanottaminen epäonnistui.");
+    }
+});
+
+function paivitaCargoNakyma(cargo) {
+
+    const tiedot = document.getElementById("cargo-tiedot");
+
+    if (!cargo) {
+        tiedot.textContent =
+            "Ei aktiivista cargo-tehtävää.";
+        return;
+    }
+
+    tiedot.innerHTML = `
+        <p><b>Lähtö:</b> ${cargo.lahto}</p>
+        <p><b>Kohde:</b> ${cargo.kohde}</p>
+        <p><b>Palkkio:</b> ${cargo.palkkio} €</p>
+        <p>Toimita rahti oikealle lentokentälle!</p>
+    `;
+}
 
 haeKentat();
 showAlert(`
