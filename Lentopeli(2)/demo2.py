@@ -14,18 +14,20 @@ YHTEYS_TIEDOT = {
     "host": "127.0.0.1",
     "port": 3306,
     "database": "flight_game",
-    "user": "atte",
-    "password": "140507",
+    "user": "root",
+    "password": "123#edcvBnmko=9",
     "autocommit": True,
     "collation": "utf8mb4_general_ci",
 }
 
 KOTIKENTTA = "EFHK"        # Helsinki-Vantaa
-KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
-TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
+KENTTIEN_MAARA = 10         # montako kohdekenttaa arvotaan peliin
+TAVOITE_RAHA = 700         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
 CO2_KERROIN = 0.25         # kg CO2 per lennetty km
-MINIMI_ETAISYYS = 200
+MINIMI_ETAISYYS = 100      # minimi etäisyys
+MAX_POLTTOAINE = 15000     # kuinka paljon bensaa pelaajalla voi olla maksimissaan
+BENSAN_HINTA = 0.20        # kuinka paljon bensa maksaa 1km = 0.20
 
 def avaa_yhteys():
     """Avaa yhteyden tietokantaan ja palauttaa yhteysolion."""
@@ -195,8 +197,7 @@ def my_form_post():
 
     global yhteys, nykyinen_sijainti, tunnukset
     global pelaajan_nimi, raha, kaydyt_kentat
-    global polttoaine, co2
-
+    global polttoaine, co2, cargo_tehtava
     yhteys = avaa_yhteys()
 
     pelaajan_nimi = request.form['text'].upper()
@@ -209,6 +210,7 @@ def my_form_post():
 
     tunnukset = lentokentat_random_10(yhteys)
     tunnukset = [KOTIKENTTA] + tunnukset
+    cargo_tehtava = None
 
     return redirect(url_for("peli_sivu"))
 
@@ -219,16 +221,17 @@ def api_kentat():
     kentat = []
     global nykyinen_sijainti, raha, pelaajan_nimi
     global polttoaine, co2, kaydyt_kentat
-
+    nykyinen_kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
     for tunnus in tunnukset:
         kentta = hae_kentta_tiedot(yhteys, tunnus)
 
         if kentta:
             kentat.append(kentta)
-
+    
     return jsonify({
         "kentat": kentat,
         "pelaaja": pelaajan_nimi,
+        "sijainnin_nimi": nykyinen_kentta["name"]
     })
 
 
@@ -256,6 +259,89 @@ def api_etaisyys():
     except ValueError as virhe:
         return jsonify({"virhe": str(virhe)}), 400
 
+
+@app.route('/api/osta_bensaa', methods=['POST'])
+def osta_bensaa():
+    global raha, polttoaine
+
+    data = request.get_json(silent=True) or {}
+
+    try:
+        maara = int(data.get('maara', 0))
+    except (ValueError, TypeError):
+        return jsonify({"tila": "virhe", "viesti": "Virheellinen määrä."}), 400
+
+    if maara <= 0:
+        return jsonify({"tila": "virhe", "viesti": "Määrän pitää olla positiivinen."}), 400
+
+    if polttoaine + maara > MAX_POLTTOAINE:
+        return jsonify({
+            "tila": "virhe",
+            "viesti": f"Säiliöön mahtuu vielä {MAX_POLTTOAINE - polttoaine} km."
+        }), 400
+
+    hinta = round(maara * BENSAN_HINTA, 2)
+
+    if raha < hinta:
+        return jsonify({
+            "tila": "virhe",
+            "viesti": "Sinulla ei ole tarpeeksi rahaa."
+        }), 400
+
+    raha -= hinta
+    polttoaine += maara
+
+    return jsonify({
+        "tila": "onnistui",
+        "raha": raha,
+        "polttoaine": polttoaine,
+        "hinta": hinta
+    })
+
+@app.route('/api/cargo/ota', methods=['POST'])
+def ota_cargo():
+    global cargo_tehtava, raha, nykyinen_sijainti
+
+    if cargo_tehtava is not None:
+        return jsonify({
+            "tila": "virhe",
+            "viesti": "Sinulla on jo aktiivinen cargo-tehtävä."
+        }), 400
+
+    mahdolliset_kohteet = [
+        kentta for kentta in tunnukset
+        if kentta != nykyinen_sijainti
+    ]
+
+    if not mahdolliset_kohteet:
+        return jsonify({
+            "tila": "virhe",
+            "viesti": "Sopivia kohteita ei löytynyt."
+        }), 400
+
+    kohde = random.choice(mahdolliset_kohteet)
+
+    matka = round(
+        etaisyys_km(yhteys, nykyinen_sijainti, kohde)
+    )
+
+    palkkio = 100 
+
+    lahto_kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
+    kohde_kentta = hae_kentta_tiedot(yhteys, kohde)
+    cargo_tehtava = {
+        "lahto": nykyinen_sijainti,
+        "kohde": kohde,
+        "lahto_nimi": lahto_kentta["name"],
+        "kohde_nimi": kohde_kentta["name"],
+        "palkkio": palkkio
+    }
+
+    return jsonify({
+        "tila": "onnistui",
+        "cargo": cargo_tehtava
+    })
+
 @app.route("/peli")
 def peli_sivu():
     return render_template("peli.html")
@@ -265,7 +351,7 @@ def peli_sivu():
 def lennä():
 
     global nykyinen_sijainti, raha, pelaajan_nimi
-    global polttoaine, co2, kaydyt_kentat
+    global polttoaine, co2, kaydyt_kentat, cargo_tehtava
 
     data = request.get_json()
     kohde = data['kohde']
@@ -281,6 +367,17 @@ def lennä():
         return jsonify({"tila": "havio"})
 
     nykyinen_sijainti = kohde
+    kentta = hae_kentta_tiedot(yhteys, nykyinen_sijainti)
+    sijainnin_nimi = kentta["name"]
+    cargo_toimitettu = None
+
+    if cargo_tehtava is not None:
+        if nykyinen_sijainti == cargo_tehtava["kohde"]:
+
+            raha += cargo_tehtava["palkkio"]
+
+            cargo_toimitettu = cargo_tehtava.copy()
+            cargo_tehtava = None
 
     if nykyinen_sijainti == KOTIKENTTA:
 
@@ -303,9 +400,10 @@ def lennä():
         "sijainti": hae_kentta_tiedot(yhteys, nykyinen_sijainti)["municipality"],
         "raha": raha,
         "polttoaine": polttoaine,
-        "co2": co2
+        "co2": co2,
+        "cargo_tehtava": cargo_tehtava,
+        "cargo_toimitettu": cargo_toimitettu
     })
-
 
 
 @app.route('/uudelleen', methods=['GET', 'POST'])

@@ -138,7 +138,7 @@ function naytaKentta(kentta) {
                 if (tulos.tila === "onnistui") {
 
                     document.getElementById("sijainti").textContent =
-                        "Sijainti: " + tulos.sijainnin_nimi;
+                        "Sijainti: " + tulos.sijainti;
 
                     document.getElementById("raha").textContent =
                         "Raha: " + tulos.raha + " €";

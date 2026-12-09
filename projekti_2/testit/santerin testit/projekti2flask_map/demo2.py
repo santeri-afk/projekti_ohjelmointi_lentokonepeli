@@ -21,7 +21,7 @@ YHTEYS_TIEDOT = {
 }
 
 KOTIKENTTA = "EFHK"        # Helsinki-Vantaa
-KENTTIEN_MAARA = 9         # montako kohdekenttaa arvotaan peliin
+KENTTIEN_MAARA = 10         # montako kohdekenttaa arvotaan peliin
 TAVOITE_RAHA = 400         # paljonko rahaa pitaa kerata voittaakseen
 ALKU_POLTTOAINE = 9000     # kilometreina
 CO2_KERROIN = 0.25         # kg CO2 per lennetty km
@@ -397,7 +397,7 @@ def lennä():
     return jsonify({
         "tila": "onnistui",
         "pelaaja": pelaajan_nimi,
-        "sijainti": sijainnin_nimi,
+        "sijainti": hae_kentta_tiedot(yhteys, nykyinen_sijainti)["municipality"],
         "raha": raha,
         "polttoaine": polttoaine,
         "co2": co2,

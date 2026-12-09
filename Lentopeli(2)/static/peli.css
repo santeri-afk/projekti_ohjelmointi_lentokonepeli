@@ -110,3 +110,46 @@ body {
     font-size: 13px;
     margin-top: 20px;
 }
+/* Painikkeet */
+button {
+    background: #4f5666;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+button:hover {
+    background: #3498db;
+}
+
+/* Numerokentät */
+input {
+    width: 100%;
+    padding: 9px;
+    border: 2px solid #4f5666;
+    border-radius: 6px;
+    margin-top: 5px;
+}
+
+/* Lentopaneelin otsikot */
+.lento h3 {
+    margin-bottom: 8px;
+    color: #172033;
+}
+
+/* Lentopaneelin erotinviivat */
+.lento hr {
+    border: 0;
+    border-top: 1px solid #aab2c2;
+    margin: 15px 0;
+}
+
+/* Lentopaneelin sisältö */
+.lento {
+    max-height: 75vh;
+    overflow-y: auto;
+}
