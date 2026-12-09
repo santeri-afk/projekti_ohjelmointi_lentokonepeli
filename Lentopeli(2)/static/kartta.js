@@ -8,7 +8,7 @@ const kartta = L.map("kartta", {
     zoomControl: true,
     scrollWheelZoom: true,
     maxBounds: [
-        [30, -30],  // Southwest corner (bottom-left)
+        [20, -30],  // Southwest corner (bottom-left)
         [75, 65]    // Northeast corner (top-right)
     ],
     maxBoundsViscosity: 1.0
